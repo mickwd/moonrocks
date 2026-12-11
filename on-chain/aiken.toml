@@ -3,11 +3,11 @@ version = "0.0.0"
 compiler = "v1.1.24"
 plutus = "v3"
 license = "Apache-2.0"
-description = "On-chain validators for moonrocks"
+description = "Moonrocks: fully collateralized options and a premium market"
 
 [repository]
-user = "moonrocks"
-project = "on-chain"
+user = "mickwd"
+project = "moonrocks"
 platform = "github"
 
 [[dependencies]]
@@ -20,7 +20,13 @@ source = "github"
 # the off-chain package ships the Settings validator this code reads.
 [[dependencies]]
 name = "input-output-hk/contracts-library-aiken"
-version = "v0.1.0"
+version = "v0.2.0"
+source = "github"
+
+# Property-based tests.
+[[dependencies]]
+name = "aiken-lang/fuzz"
+version = "v3.0.0"
 source = "github"
 
 [config]
