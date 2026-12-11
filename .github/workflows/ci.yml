@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: extractions/setup-just@v2
+
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: v1.1.24
+
+      # The local devnet the end-to-end tests run against.
+      - name: Install Yaci DevKit
+        run: npm install -g @bloxbean/yaci-devkit
+
+      - name: Build
+        run: just build
+
+      # CARDANO_INIT_REQUIRE_DEVNET turns every "no devnet, skipping" into a
+      # failure, so a green run proves the end-to-end tests really ran.
+      - name: Test (Aiken, off-chain, devnet end-to-end)
+        env:
+          CARDANO_INIT_REQUIRE_DEVNET: "1"
+        run: |
+          set -o pipefail
+          just test 2>&1 | tee test.log
+
+      - name: Report what failed
+        if: failure()
+        run: |
+          if [ -f test.log ]; then
+            sed 's/\x1b\[[0-9;]*m//g' test.log | grep -E "FAIL|Error|error|✗|×|timed out" | head -30 | while read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          tail -n 60 devnet/.yaci-devnet.log 2>/dev/null || true

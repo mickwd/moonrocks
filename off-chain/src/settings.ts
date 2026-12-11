@@ -308,21 +308,21 @@ export class ProtocolSettings {
 
   /**
    * Build the transaction that proposes new parameters, valid from `now`
-   * (default: the chain's). `change` is merged over the current parameters.
-   * Returns the built, UNSIGNED transaction and the earliest time (POSIX ms)
-   * it can be applied.
+   * (default: the chain's) for `ttlMs` (default: `PROPOSE_TTL_MS`). `change`
+   * is merged over the current parameters. Returns the built, UNSIGNED
+   * transaction and the earliest time (POSIX ms) it can be applied.
    */
   async propose(
     change: Partial<ProtocolParams>,
-    now?: number,
+    options: { now?: number; ttlMs?: number } = {},
   ): Promise<{ built: BuiltTx; applyAfter: number; params: ProtocolParams }> {
-    const validFrom = now ?? (await chainTime(this.input.provider));
+    const validFrom = options.now ?? (await chainTime(this.input.provider));
     const { utxo, datum, state } = await this.fetch();
     const params = { ...state.params, ...change };
     const timing = {
       validFrom,
       applyDelay: this.deployment.applyDelay,
-      ttlMs: PROPOSE_TTL_MS,
+      ttlMs: options.ttlMs ?? PROPOSE_TTL_MS,
     };
     const parts = proposeParts({
       ...timing,
