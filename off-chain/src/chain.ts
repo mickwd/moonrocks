@@ -21,22 +21,36 @@ export type ChainProvider = IFetcher & ISubmitter;
  * back to the local clock, a little behind to stay under the node's tip.
  */
 export async function chainTime(fetcher: IFetcher): Promise<number> {
-  try {
-    const block = await fetcher.get("blocks/latest");
-    const time = Number(block?.time);
-    if (Number.isFinite(time) && time > 0) return time * 1000;
-  } catch {
-    // not a Blockfrost-compatible provider
+  const known = dialects.get(fetcher);
+  if (known !== "koios") {
+    try {
+      const block = await fetcher.get("blocks/latest");
+      const time = Number(block?.time);
+      if (Number.isFinite(time) && time > 0) {
+        dialects.set(fetcher, "blockfrost");
+        return time * 1000;
+      }
+    } catch {
+      // not a Blockfrost-compatible provider
+    }
   }
-  try {
-    const tip = await fetcher.get("tip");
-    const time = Number((Array.isArray(tip) ? tip[0] : tip)?.block_time);
-    if (Number.isFinite(time) && time > 0) return time * 1000;
-  } catch {
-    // not Koios either
+  if (known !== "blockfrost") {
+    try {
+      const tip = await fetcher.get("tip");
+      const time = Number((Array.isArray(tip) ? tip[0] : tip)?.block_time);
+      if (Number.isFinite(time) && time > 0) {
+        dialects.set(fetcher, "koios");
+        return time * 1000;
+      }
+    } catch {
+      // not Koios either
+    }
   }
   return Date.now() - 60_000;
 }
+
+/** Which of the two a provider answered to, so the other is not asked again. */
+const dialects = new WeakMap<IFetcher, "blockfrost" | "koios">();
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
