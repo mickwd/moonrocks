@@ -9,7 +9,7 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Conventions
 
-- One document per protocol or feature (e.g. `giftcard.md`). Add new ones next
+- One document per protocol or feature (e.g. `options.md`). Add new ones next
   to it and list them below.
 - Each document describes **actors**, **assets**, **validators** (parameters,
   datum, redeemer, and the rules they enforce), **transactions** (inputs,
@@ -21,5 +21,9 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Documents
 
-- [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
-  generated project. Replace it with your own protocol's spec.
+- [`options.md`](options.md): option vaults. Writing fully collateralized
+  options, exercising, retiring and reclaiming them.
+- [`market.md`](market.md): the premium market. Fixed-price sell orders with
+  partial fills and the protocol's trade fee.
+- [`governance.md`](governance.md): the Settings instance. What the protocol's
+  parameters are, how they change, and what they can never do.
