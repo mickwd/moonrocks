@@ -137,6 +137,10 @@ describe.runIf(bundled)("a covered call, from write to reclaim", () => {
     expect(others).toEqual([]);
     expect(listed!.terms.series).toBe(series);
     expect(listed!.outstanding).toBe(100n);
+    // The deposit is told apart from the ada collateral: 1 ADA per option.
+    expect(listed!.deposit).toBeGreaterThanOrEqual(MIN_DEPOSIT);
+    expect(listed!.collateral).toBe(100n * ADA_UNIT);
+    expect(listed!.strikePaid).toBe(0n);
     expect((await holder.vaults.fromTx(listed!.utxo.input.txHash))!.terms.series).toBe(series);
   }, 120_000);
 
@@ -184,7 +188,10 @@ describe.runIf(bundled)("a covered call, from write to reclaim", () => {
     expect(quantityOf(balance, option)).toBe(30n);
     expect(quantityOf(balance, tusd)).toBe(995n * ADA_UNIT);
     expect(balance.lovelace! - adaBefore).toBe(10n * ADA_UNIT - built.fee);
-    expect((await holder.vaults.list())[0]!.outstanding).toBe(90n);
+    const [listed] = await holder.vaults.list();
+    expect(listed!.outstanding).toBe(90n);
+    expect(listed!.collateral).toBe(90n * ADA_UNIT);
+    expect(listed!.strikePaid).toBe(5n * ADA_UNIT);
   }, 120_000);
 
   it("refuses to exercise options the vault does not back", async () => {

@@ -41,6 +41,9 @@ export const MIN_DEPOSIT = 2_000_000n;
 /** More lovelace than exists: sizes a vault's value at its largest. */
 const MAX_LOVELACE = 45_000_000_000_000_000n;
 
+/** The largest quantity of a token an output can hold: sizes it at its largest. */
+const MAX_TOKENS = 9_223_372_036_854_775_807n;
+
 /** A vault as it sits on chain. */
 export type Vault = {
   /** The UTxO holding the vault NFT. */
@@ -59,6 +62,12 @@ export type Vault = {
 export type Series = Vault & {
   /** Option tokens minted and not burned yet. */
   outstanding: bigint;
+  /** The lovelace the vault was opened with besides its collateral (see `depositOf`). */
+  deposit: bigint;
+  /** `underlying` without the deposit: what backs the outstanding options. */
+  collateral: bigint;
+  /** `strike` without the deposit: what exercises have paid in and the writer has not taken. */
+  strikePaid: bigint;
 };
 
 /** What to write: the terms of a new series and how many options of it. */
@@ -167,13 +176,26 @@ export class OptionVaults {
     const open = [...supply]
       .filter(([unit, quantity]) => quantity > 0n && unit.startsWith(this.policy + VAULT_PREFIX))
       .map(([unit]) => unit.slice(this.policy.length + VAULT_PREFIX.length));
-    const vaults = await Promise.all(open.map((series) => this.find(series)));
+    const vaults = await Promise.all(
+      open.map(async (series) => {
+        const vault = await this.find(series);
+        if (vault === undefined) return undefined;
+        const deposit = await this.depositOf(vault);
+        const net = (held: bigint, asset: AssetId) => {
+          const rest = isAda(asset) ? held - deposit : held;
+          return rest > 0n ? rest : 0n;
+        };
+        return {
+          ...vault,
+          outstanding: supply.get(this.policy + optionName(vault.terms.series)) ?? 0n,
+          deposit,
+          collateral: net(vault.underlying, vault.terms.underlying),
+          strikePaid: net(vault.strike, vault.terms.strike),
+        };
+      }),
+    );
     return vaults
-      .filter((vault): vault is Vault => vault !== undefined)
-      .map((vault) => ({
-        ...vault,
-        outstanding: supply.get(this.policy + optionName(vault.terms.series)) ?? 0n,
-      }))
+      .filter((vault): vault is Series => vault !== undefined)
       .sort((a, b) => a.terms.expiry - b.terms.expiry);
   }
 
@@ -181,20 +203,18 @@ export class OptionVaults {
 
   /**
    * The lovelace a new vault holds besides its collateral: `MIN_DEPOSIT`, or
-   * more when the vault at its largest (every option exercised, both assets
-   * held) needs more, so nobody who exercises ever has to top it up.
+   * more when the vault at its largest (both assets held, in any quantity)
+   * needs more, so nobody who exercises ever has to top it up. It follows
+   * from the vault's address and terms alone, so it can be told apart from
+   * ada collateral or ada strike later (see `depositOf`).
    */
-  private async deposit(address: string, terms: OptionTerms, written: bigint): Promise<bigint> {
+  private async deposit(address: string, terms: OptionTerms): Promise<bigint> {
     const largest: Record<string, bigint> = {
       lovelace: MAX_LOVELACE,
       [this.policy + vaultName(terms.series)]: 1n,
     };
-    if (!isAda(terms.underlying)) {
-      largest[unitOf(terms.underlying)] = written * terms.underlyingPerOption;
-    }
-    if (!isAda(terms.strike)) {
-      largest[unitOf(terms.strike)] = written * terms.strikePerOption;
-    }
+    if (!isAda(terms.underlying)) largest[unitOf(terms.underlying)] = MAX_TOKENS;
+    if (!isAda(terms.strike)) largest[unitOf(terms.strike)] = MAX_TOKENS;
     const least = await this.protocol.minLovelace(
       output({
         address,
@@ -203,6 +223,16 @@ export class OptionVaults {
       }),
     );
     return least > MIN_DEPOSIT ? least : MIN_DEPOSIT;
+  }
+
+  /**
+   * The deposit a vault was opened with, worked out again from its address
+   * and terms at today's protocol parameters. It is what `write` locks, so it
+   * is exact for vaults this library wrote unless the ledger's min-UTxO price
+   * changed since.
+   */
+  depositOf(vault: Vault): Promise<bigint> {
+    return this.deposit(vault.utxo.output.address, vault.terms);
   }
 
   /**
@@ -258,7 +288,7 @@ export class OptionVaults {
 
     const address = vaultAddress(this.protocol.scripts, changeAddress);
     const collateral = write.amount * write.underlyingPerOption;
-    const deposit = await this.deposit(address, terms, write.amount);
+    const deposit = await this.deposit(address, terms);
     const value = adjust(
       { lovelace: deposit, [this.policy + vaultName(series)]: 1n },
       write.underlying,
