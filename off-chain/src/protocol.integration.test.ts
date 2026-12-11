@@ -77,6 +77,22 @@ async function poll<T>(
   it("runs a covered call from write to reclaim", async () => {
     const provider = new YaciProvider(indexerUrl, adminUrl);
 
+    /**
+     * Ask the devnet faucet for `ada` ADA. On a slow machine a top-up can fail
+     * with HTTP 500 while the node catches up: try again for a while.
+     */
+    const topup = async (address: string, ada: string) => {
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await provider.addressTopup(address, ada);
+          return;
+        } catch (error) {
+          if (attempt >= 12) throw error;
+          await wait(5000);
+        }
+      }
+    };
+
     /** A fresh throwaway wallet, funded by the devnet faucet. */
     const fresh = async () => {
       const brewed = MeshWallet.brew();
@@ -91,9 +107,9 @@ async function poll<T>(
       const address = await wallet.getChangeAddress();
       // A small UTxO usable as collateral + large ones to spend. NOTE: Yaci's
       // topup amount is in ADA, not lovelace.
-      await provider.addressTopup(address, "10");
-      await provider.addressTopup(address, "10000");
-      await provider.addressTopup(address, "10000");
+      await topup(address, "10");
+      await topup(address, "10000");
+      await topup(address, "10000");
       await poll(
         () => provider.fetchAddressUTxOs(address),
         (utxos) => utxos.length >= 3,
