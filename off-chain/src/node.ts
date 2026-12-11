@@ -10,10 +10,13 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { chainTime } from "./chain.js";
 import { DEPLOYMENTS, type Network } from "./deployments.js";
 import { connect, type Moonrocks } from "./index.js";
 import { ProtocolSettings, type SettingsDeployment } from "./settings.js";
+
+// Waiting on the chain needs nothing from Node: it lives with the rest of the
+// chain helpers, and is re-exported here for the CLI and the tests.
+export { waitForTx, waitUntil } from "./chain.js";
 
 // Node-only helpers: reading configuration from the environment, persisting the
 // Settings deployment, and wiring up a provider + wallet. Importing this in a
@@ -256,56 +259,6 @@ export async function connectFromEnv(options: {
   const settings = new ProtocolSettings({ provider, wallet, network, deployment });
   const moonrocks = connect({ provider, wallet, network, settings: settings.ref });
   return { ...moonrocks, settings, wallet, provider };
-}
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * Wait until a submitted tx is on chain (its outputs are queryable). Indexers
- * return 404 for a not-yet-included tx, so errors are retried. With `address`,
- * also wait until that address lists the tx's outputs: a public indexer can
- * serve a tx before its address index catches up, and the next command would
- * see a stale wallet.
- */
-export async function waitForTx(
-  provider: NodeProvider,
-  txHash: string,
-  address?: string,
-  timeoutMs = 300_000,
-): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      if (
-        (await provider.fetchUTxOs(txHash)).length > 0 &&
-        (address === undefined ||
-          (await provider.fetchAddressUTxOs(address)).some((u) => u.input.txHash === txHash))
-      )
-        return;
-    } catch {
-      // not indexed yet
-    }
-    await wait(2000);
-  }
-  throw new Error(`tx ${txHash} was not confirmed in time`);
-}
-
-/**
- * Wait until the chain (its latest block) reaches `time` (POSIX ms), so a
- * validity range starting there is accepted.
- */
-export async function waitUntil(
-  provider: NodeProvider,
-  time: number,
-  timeoutMs = 600_000,
-): Promise<void> {
-  const ms = time - Date.now();
-  if (ms > 0) await wait(ms);
-  const deadline = Date.now() + timeoutMs;
-  while ((await chainTime(provider)) < time) {
-    if (Date.now() > deadline) throw new Error("the chain did not advance in time");
-    await wait(2000);
-  }
 }
 
 /**

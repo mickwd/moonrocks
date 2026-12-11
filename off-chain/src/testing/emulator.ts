@@ -1,5 +1,3 @@
-import { randomBytes } from "node:crypto";
-
 import {
   type AccountInfo,
   type Asset,
@@ -25,18 +23,25 @@ import {
 
 import type { Value } from "../assets.js";
 
-// TEST ONLY. A chain that lives in memory: a UTxO set, a clock and the ledger
-// rules a transaction can still break once it is built (spent inputs, validity
-// interval, missing signatures). Scripts are not run again on submit: the
-// builder already ran them, with Mesh's local evaluator, on the very inputs
-// and validity interval the transaction carries.
+// NOT A REAL CHAIN. A chain that lives in memory: a UTxO set, a clock and the
+// ledger rules a transaction can still break once it is built (spent inputs,
+// validity interval, missing signatures). Scripts are not run again on submit:
+// the builder already ran them, with Mesh's local evaluator, on the very
+// inputs and validity interval the transaction carries.
 //
 // It lets the whole protocol be exercised by `just test` on any machine, with
-// no devnet. The devnet integration test runs the same flows against a node.
+// no devnet (the devnet integration test runs the same flows against a node),
+// and it is the chain behind the web app's sandbox. No Node-only dependencies.
 
 const SLOT_MS = 1000;
 
 const outRef = (txHash: string, outputIndex: number) => `${txHash}#${outputIndex}`;
+
+/** A made-up transaction hash. Web Crypto: the same in Node and in a browser. */
+function randomHash(): string {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 export class Emulator implements IFetcher, ISubmitter {
   /** The emulated network: 1 s slots from a fixed start, network id 0. */
@@ -47,6 +52,9 @@ export class Emulator implements IFetcher, ISubmitter {
   private readonly reader: TxBuilder;
 
   constructor(start = Date.UTC(2026, 0, 1)) {
+    // A block's time is the start of its slot: keep the clock on slot
+    // boundaries, as a node's tip is, whatever instant it is started at.
+    start = Math.floor(start / SLOT_MS) * SLOT_MS;
     this.now = start;
     this.config = customNetwork({
       name: "emulator",
@@ -68,15 +76,15 @@ export class Emulator implements IFetcher, ISubmitter {
 
   // -------------------------------- test controls ------------------------------
 
-  /** Let `ms` pass: the next block is that much later. */
+  /** Let `ms` pass (rounded up to whole slots): the next block is that much later. */
   advance(ms: number): void {
-    this.now += ms;
+    this.now += Math.ceil(ms / SLOT_MS) * SLOT_MS;
   }
 
   /** Create a UTxO out of thin air, as a faucet would. */
   fund(address: string, value: Value): UTxO {
     const utxo: UTxO = {
-      input: { txHash: randomBytes(32).toString("hex"), outputIndex: 0 },
+      input: { txHash: randomHash(), outputIndex: 0 },
       output: {
         address,
         amount: Object.entries(value).map(([unit, quantity]) => ({
