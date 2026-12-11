@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Moonrocks: pitch</title>
+    <style>
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+      :root {
+        --bg: #0a0c12;
+        --surface: #121622;
+        --border: #242a3d;
+        --text: #e7e9f2;
+        --muted: #8a92a8;
+        --accent: #c8b6ff;
+        --gold: #f3d57a;
+        --call: #5fd4a0;
+        --put: #ff8fa3;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 22px;
+        line-height: 1.4;
+      }
+      .slide {
+        width: 1280px;
+        height: 720px;
+        padding: 56px 72px;
+        page-break-after: always;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(900px 420px at 92% -8%, rgba(200, 182, 255, 0.13), transparent 60%),
+          radial-gradient(700px 320px at 0% 100%, rgba(243, 213, 122, 0.06), transparent 60%), var(--bg);
+      }
+      .slide:last-child {
+        page-break-after: auto;
+      }
+      h1 {
+        font-size: 64px;
+        line-height: 1.08;
+        margin: 0 0 18px;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: 40px;
+        line-height: 1.15;
+        margin: 0 0 26px;
+      }
+      p {
+        margin: 0 0 14px;
+      }
+      .kicker {
+        color: var(--accent);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .gold {
+        color: var(--gold);
+      }
+      .accent {
+        color: var(--accent);
+      }
+      .small {
+        font-size: 17px;
+      }
+      .foot {
+        position: absolute;
+        left: 72px;
+        right: 72px;
+        bottom: 26px;
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        gap: 20px;
+      }
+      .g2 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .g3 {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+      .g4 {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px 22px;
+      }
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+      .card p {
+        font-size: 18px;
+        color: #c5c9d8;
+        margin: 0;
+      }
+      .num {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--accent-ink, #171228);
+        background: var(--accent);
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 10px;
+      }
+      .moon {
+        width: 84px;
+        height: 84px;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 68% 30%, rgba(10, 12, 18, 0.35) 0 14%, transparent 15%),
+          radial-gradient(circle at 38% 62%, rgba(10, 12, 18, 0.28) 0 10%, transparent 11%),
+          radial-gradient(circle at 30% 30%, #fff7dd, var(--gold) 55%, #b99a45);
+        box-shadow: 0 0 60px rgba(243, 213, 122, 0.35);
+        margin-bottom: 30px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 19px;
+      }
+      th {
+        text-align: left;
+        color: var(--muted);
+        font-weight: 500;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      td {
+        padding: 11px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      td.r,
+      th.r {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      ul {
+        margin: 0;
+        padding-left: 22px;
+      }
+      li {
+        margin-bottom: 9px;
+      }
+      .shot {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        width: 100%;
+        display: block;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+      .center {
+        justify-content: center;
+      }
+      code {
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-size: 0.9em;
+        color: var(--gold);
+      }
+      .yes {
+        color: var(--call);
+        font-weight: 600;
+      }
+      .no {
+        color: var(--put);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 1 -->
+    <section class="slide center">
+      <div class="moon"></div>
+      <div class="kicker">Cardano DevX Hackathon</div>
+      <h1>Moonrocks</h1>
+      <p style="font-size: 32px; max-width: 900px">
+        Options on Cardano with <span class="gold">no oracle</span>, <span class="gold">no margin</span>
+        and <span class="gold">no liquidations</span>.
+      </p>
+      <p class="muted" style="margin-top: 18px">
+        Write, trade and exercise calls and puts on any native asset. Every option is a token backed in
+        full by its own vault.
+      </p>
+      <div class="foot"><span>github.com/mickwd/moonrocks</span><span>Team moonrocks</span></div>
+    </section>
+
+    <!-- 2 -->
+    <section class="slide">
+      <div class="kicker">The problem</div>
+      <h2>ADA holders cannot hedge, and cannot earn on what they hold, without taking on someone else's risk.</h2>
+      <div class="grid g3">
+        <div class="card">
+          <h3>Oracles</h3>
+          <p>
+            Cash-settled and margined options must know the price. A feed is one more thing to trust, to
+            pay for, and to have fail on the day it matters. Most Cardano native tokens have no feed at
+            all.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Liquidations</h3>
+          <p>
+            Margin means keepers and bots, and positions closed against their owner's will in the worst
+            possible block.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Parked capital</h3>
+          <p>
+            ADA locked in a DeFi contract normally stops earning staking rewards, so yield on top has to
+            beat the yield given up.
+          </p>
+        </div>
+      </div>
+      <p class="muted" style="margin-top: 26px">
+        Options are the basic building block of risk management in every mature market. On Cardano they
+        are close to absent.
+      </p>
+      <div class="foot"><span>Moonrocks</span><span>2</span></div>
+    </section>
+
+    <!-- 3 -->
+    <section class="slide">
+      <div class="kicker">The solution</div>
+      <h2>An option is a token. Its collateral is already in the vault.</h2>
+      <div class="grid g4">
+        <div class="card">
+          <div class="num">1</div>
+          <h3>Write</h3>
+          <p>Lock the full collateral in a vault. Receive option tokens. Collateral keeps staking under your own stake key.</p>
+        </div>
+        <div class="card">
+          <div class="num">2</div>
+          <h3>Sell</h3>
+          <p>List the tokens for a premium on the built-in market, or anywhere native tokens trade.</p>
+        </div>
+        <div class="card">
+          <div class="num">3</div>
+          <h3>Exercise</h3>
+          <p>Before expiry the holder burns the token, pays the strike into the vault and takes the underlying.</p>
+        </div>
+        <div class="card">
+          <div class="num">4</div>
+          <h3>Reclaim</h3>
+          <p>After expiry the writer takes what is left: unexercised collateral plus every strike paid in.</p>
+        </div>
+      </div>
+      <p style="margin-top: 28px">
+        Settlement is <strong>physical</strong>: the assets really change hands. The validator only
+        counts tokens, so it never needs a price. <span class="muted">Lock ADA: a covered call. Lock a
+        stablecoin: a cash-secured put. Same contract.</span>
+      </p>
+      <div class="foot"><span>Moonrocks</span><span>3</span></div>
+    </section>
+
+    <!-- 4 -->
+    <section class="slide">
+      <div class="kicker">Product</div>
+      <h2>It works today, end to end.</h2>
+      <div class="grid" style="grid-template-columns: 1.55fr 1fr; align-items: start">
+        <img class="shot" src="../img/buy.png" alt="The order book of the Moonrocks web app" />
+        <div>
+          <ul>
+            <li>Three Aiken validators, <strong>101 tests</strong>, property-based ones included</li>
+            <li>TypeScript library and CLI on MeshJS, <strong>43 tests</strong> against the real validators</li>
+            <li>End-to-end run on a devnet node in CI, on every push</li>
+            <li>Web app with CIP-30 wallets, on <strong>preprod</strong></li>
+            <li>
+              A <strong>sandbox</strong>: the whole protocol on a chain inside the browser tab. No wallet,
+              no faucet, no install
+            </li>
+          </ul>
+          <p class="muted small" style="margin-top: 16px">
+            Governed through IOG's contracts-library: one Settings UTxO holds the pause flag, the fees and
+            the treasury.
+          </p>
+        </div>
+      </div>
+      <div class="foot"><span>Moonrocks</span><span>4</span></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="slide">
+      <div class="kicker">Why it is safe to use</div>
+      <h2>Governance can slow the protocol down. It can never lock anyone in.</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Guarantee</th>
+            <th>Enforced by</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Every option in circulation is backed in full until it expires</td>
+            <td>The vault validator, from the minting transaction on</td>
+          </tr>
+          <tr>
+            <td>Exercising, cancelling, retiring and reclaiming always work</td>
+            <td>Those paths never read the Settings, paused or not</td>
+          </tr>
+          <tr>
+            <td>Fees can never exceed 3%</td>
+            <td>The rate is clamped on chain, whatever governance sets</td>
+          </tr>
+          <tr>
+            <td>One payment cannot settle two obligations</td>
+            <td>Every payment is tagged with the series or order it pays for</td>
+          </tr>
+          <tr>
+            <td>Terms never change after writing</td>
+            <td>Each vault is identified by a one-shot NFT; datum and address are reproduced</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted small" style="margin-top: 20px">
+        Hackathon code, not audited, on a beta library. An audit comes before any mainnet deployment.
+      </p>
+      <div class="foot"><span>Moonrocks</span><span>5</span></div>
+    </section>
+
+    <!-- 6 -->
+    <section class="slide">
+      <div class="kicker">Business model</div>
+      <h2>Two fees, both live in the contracts, both capped on chain.</h2>
+      <div class="grid g2" style="margin-bottom: 22px">
+        <div class="card">
+          <h3><span class="gold">Write fee</span> · 0.30% of collateral</h3>
+          <p>Paid by the writer when a vault is opened, in the asset locked. Scales with the notional the protocol secures.</p>
+        </div>
+        <div class="card">
+          <h3><span class="gold">Trade fee</span> · 1% of premium</h3>
+          <p>Paid by the buyer on every fill of the built-in market, on top of the price. Scales with trading activity.</p>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Illustration: notional written per month</th>
+            <th class="r">Write fee</th>
+            <th class="r">Trade fee*</th>
+            <th class="r">Protocol revenue / month</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1,000,000 ADA</td>
+            <td class="r">3,000 ADA</td>
+            <td class="r">300 ADA</td>
+            <td class="r"><strong>3,300 ADA</strong></td>
+          </tr>
+          <tr>
+            <td>10,000,000 ADA</td>
+            <td class="r">30,000 ADA</td>
+            <td class="r">3,000 ADA</td>
+            <td class="r"><strong>33,000 ADA</strong></td>
+          </tr>
+          <tr>
+            <td>100,000,000 ADA</td>
+            <td class="r">300,000 ADA</td>
+            <td class="r">30,000 ADA</td>
+            <td class="r"><strong>330,000 ADA</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted small" style="margin-top: 14px">
+        * Assumes premiums worth 3% of notional, each sold once through the market. These are scenarios to
+        show how revenue scales, not forecasts. Fees go to the treasury address in the Settings.
+      </p>
+      <div class="foot"><span>Moonrocks</span><span>6</span></div>
+    </section>
+
+    <!-- 7 -->
+    <section class="slide">
+      <div class="kicker">Who pays, and why</div>
+      <h2>Three customers for the same primitive.</h2>
+      <div class="grid g3">
+        <div class="card">
+          <h3>ADA holders</h3>
+          <p>
+            Covered calls: premium income on ADA they already hold, while it keeps earning staking
+            rewards. Cash-secured puts: get paid to bid below the market.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Traders and hedgers</h3>
+          <p>
+            Protection or exposure with the risk known up front: the most a buyer can lose is the premium.
+            Nothing to top up, nothing to be liquidated.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Token projects and DAOs</h3>
+          <p>
+            Options on <em>their own token</em>: contributor grants, investor warrants, treasury
+            diversification. No price feed needed, so it works for tokens no oracle covers. Writers can be
+            multisigs or DAO scripts.
+          </p>
+        </div>
+      </div>
+      <p style="margin-top: 26px">
+        The third is the wedge: it is a use case oracle-based protocols <span class="gold">cannot serve</span>,
+        and it brings its own liquidity.
+      </p>
+      <div class="foot"><span>Moonrocks</span><span>7</span></div>
+    </section>
+
+    <!-- 8 -->
+    <section class="slide">
+      <div class="kicker">Positioning</div>
+      <h2>We trade capital efficiency for the removal of whole classes of risk.</h2>
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Oracle-based, margined options</th>
+            <th>Moonrocks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Needs a price feed</td>
+            <td class="no">Yes</td>
+            <td class="yes">No</td>
+          </tr>
+          <tr>
+            <td>Liquidations</td>
+            <td class="no">Yes</td>
+            <td class="yes">None: nothing is under-collateralized</td>
+          </tr>
+          <tr>
+            <td>Works for any native token</td>
+            <td class="no">Only those with a feed</td>
+            <td class="yes">Yes</td>
+          </tr>
+          <tr>
+            <td>Collateral keeps staking</td>
+            <td class="no">Usually not</td>
+            <td class="yes">Yes, under the writer's stake key</td>
+          </tr>
+          <tr>
+            <td>Capital efficiency for the writer</td>
+            <td class="yes">Higher</td>
+            <td class="no">100% collateral</td>
+          </tr>
+          <tr>
+            <td>Settlement</td>
+            <td>Cash, at the oracle price</td>
+            <td>Physical, at the strike</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted small" style="margin-top: 18px">
+        For covered calls and cash-secured puts, the strategies most holders actually run, full collateral
+        is not a cost: it is the strategy.
+      </p>
+      <div class="foot"><span>Moonrocks</span><span>8</span></div>
+    </section>
+
+    <!-- 9 -->
+    <section class="slide">
+      <div class="kicker">Built for builders</div>
+      <h2>A protocol other products can stand on.</h2>
+      <div class="grid g2">
+        <div>
+          <ul>
+            <li><code>moonrocks-off-chain</code>: one <code>connect()</code> call gives typed, tested transaction builders for every action</li>
+            <li>The same library drives the CLI, the web app, the tests and the in-browser sandbox</li>
+            <li>An in-memory chain emulator that runs the real validators: integrators test without a node</li>
+            <li>Option tokens are plain native assets: any wallet, DEX or lending market can hold them</li>
+            <li>Writers and sellers can be scripts: vault strategies and DAO treasuries plug in without a protocol change</li>
+          </ul>
+        </div>
+        <img class="shot" src="../img/write.png" alt="Writing a covered call in the web app" />
+      </div>
+      <div class="foot"><span>Moonrocks</span><span>9</span></div>
+    </section>
+
+    <!-- 10 -->
+    <section class="slide">
+      <div class="kicker">Roadmap</div>
+      <h2>From hackathon to mainnet.</h2>
+      <div class="grid g3">
+        <div class="card">
+          <h3>Next</h3>
+          <p>
+            Independent audit. Governance moved to a multisig with a multi-day delay. Batched fills, so one
+            transaction can take several orders. Real stablecoins in place of the demo token.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Then</h3>
+          <p>
+            Strategy vaults on top of the protocol: covered calls that roll every week, for holders who
+            want the yield without the work. Token-warrant tooling for projects and DAOs.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Later</h3>
+          <p>
+            An order book with bids as well as asks. Spreads and other multi-leg positions that reuse
+            collateral safely. Listings of option tokens on Cardano DEXs.
+          </p>
+        </div>
+      </div>
+      <p style="margin-top: 28px">
+        Revenue starts with the first vault written on mainnet: the fee logic is
+        <span class="gold">already in the validators</span>.
+      </p>
+      <div class="foot"><span>Moonrocks</span><span>10</span></div>
+    </section>
+
+    <!-- 11 -->
+    <section class="slide center">
+      <div class="moon"></div>
+      <h1 style="font-size: 52px">Options the chain can settle by itself.</h1>
+      <p style="font-size: 26px" class="muted">No oracle. No margin. No liquidations. No lock-in.</p>
+      <div class="grid g2" style="margin-top: 30px; max-width: 900px">
+        <div class="card">
+          <h3>Code, spec and demo</h3>
+          <p>github.com/mickwd/moonrocks</p>
+        </div>
+        <div class="card">
+          <h3>Try it</h3>
+          <p><code>just -f frontend/Justfile dev</code>, then pick preprod or the sandbox</p>
+        </div>
+      </div>
+      <div class="foot"><span>Moonrocks</span><span>Team moonrocks · mickwd</span></div>
+    </section>
+  </body>
+</html>
