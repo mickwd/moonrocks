@@ -2,7 +2,7 @@ import { DEPLOYMENTS, type Network, type SettingsDeployment } from "moonrocks-of
 
 // Build-time configuration, read from .env files (see ../.env.example). Every
 // value is optional: with none set the app talks to preprod through Koios's
-// public tier, which needs no key.
+// public tier, which needs no key, by way of its own origin (./koios/).
 
 const env = import.meta.env;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -16,8 +16,16 @@ export const NETWORK: Network =
 /** Blockfrost project id for `NETWORK`. Used when set. */
 export const BLOCKFROST_PROJECT_ID = text(env.VITE_BLOCKFROST_PROJECT_ID);
 
-/** Koios API token. Optional: it only raises the public tier's rate limits. */
-export const KOIOS_API_KEY = text(env.VITE_KOIOS_API_KEY);
+/**
+ * Base URL of the Koios API the app calls when no Blockfrost project id is
+ * set. Koios sends browsers no CORS headers, so by default this is the page's
+ * own origin: ./koios/api/v1, which the dev and preview servers (or a reverse
+ * proxy on a static host) forward to Koios.
+ */
+export function koiosUrl(): string {
+  const override = text(env.VITE_KOIOS_URL);
+  return override !== "" ? override : new URL("koios/api/v1", document.baseURI).href;
+}
 
 /**
  * The Settings instance the app is bound to on `NETWORK`: the one published

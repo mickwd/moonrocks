@@ -20,7 +20,7 @@ import {
 } from "moonrocks-off-chain";
 import { Emulator } from "moonrocks-off-chain/testing";
 
-import { BLOCKFROST_PROJECT_ID, KOIOS_API_KEY, liveDeployment, NETWORK } from "./config.js";
+import { BLOCKFROST_PROJECT_ID, koiosUrl, liveDeployment, NETWORK } from "./config.js";
 
 // A session is the protocol as the person in front of the screen uses it: a
 // chain, a Settings instance and (maybe) a wallet. Two kinds:
@@ -91,9 +91,8 @@ function provider(): ChainProvider {
     if (BLOCKFROST_PROJECT_ID !== "") {
       liveProvider = new BlockfrostProvider(BLOCKFROST_PROJECT_ID);
     } else {
-      // Mesh types the token as required; Koios's public tier takes none.
-      const host = NETWORK === "mainnet" ? "api" : NETWORK;
-      liveProvider = new KoiosProvider(host as "preprod", KOIOS_API_KEY);
+      // By URL: the page's own ./koios/, forwarded to Koios (see config.ts).
+      liveProvider = new KoiosProvider(koiosUrl());
     }
   }
   return liveProvider;

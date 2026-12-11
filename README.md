@@ -90,9 +90,9 @@ just -f frontend/Justfile dev     # http://localhost:5173
 ```
 
 That one command starts the web app **against preprod**. It needs no API key
-(it reads the chain through Koios's public tier) and no wallet extension (it
-can create a throwaway test wallet in the browser, or connect any CIP-30
-wallet).
+(it reads the chain through Koios's public tier, which the dev server forwards
+to) and no wallet extension (it can create a throwaway test wallet in the
+browser, or connect any CIP-30 wallet).
 
 No test ada at hand? Switch to **sandbox** in the header: the app boots a chain
 *in the browser tab*, launches the protocol on it and runs the very same
@@ -103,9 +103,27 @@ To use your own provider key, copy
 [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local`:
 
 ```bash
-VITE_BLOCKFROST_PROJECT_ID=preprod...   # Blockfrost, or
-VITE_KOIOS_API_KEY=...                  # a Koios token for higher rate limits
+VITE_BLOCKFROST_PROJECT_ID=preprod...   # Blockfrost, called from the browser, or
+KOIOS_API_KEY=...                       # a Koios token for higher rate limits
 ```
+
+`just -f frontend/Justfile build` writes a static site to `frontend/dist/`
+that runs from any folder of any web server. Koios does not answer browsers
+with CORS headers, so a static host needs one of: a Blockfrost project id in
+the build, or a reverse proxy from `./koios/` (next to the page) to
+`https://preprod.koios.rest/`, which is what the dev and preview servers do.
+With nginx:
+
+```nginx
+location /moonrocks/koios/ {
+    proxy_pass https://preprod.koios.rest/;
+    proxy_set_header Host preprod.koios.rest;
+    proxy_set_header Authorization "";
+    proxy_ssl_server_name on;
+}
+```
+
+The sandbox needs neither: it never leaves the browser.
 
 ## Architecture
 

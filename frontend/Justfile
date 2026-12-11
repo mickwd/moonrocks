@@ -8,8 +8,9 @@
 # never built) the app still builds and says so instead of crashing.
 #
 # Two chains to run against, picked in the app's header:
-#   - preprod (or CARDANO_NETWORK), through Koios with no key, or through
-#     Blockfrost with yours; see .env.example;
+#   - preprod (or CARDANO_NETWORK), through Koios with no key (the dev and
+#     preview servers forward ./koios/ to it), or through Blockfrost with
+#     yours; see .env.example;
 #   - a sandbox: a chain in memory in the browser tab, running the same
 #     validators. No wallet, no funds.
 

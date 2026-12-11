@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 
 // The Cardano libraries under Mesh expect a few Node globals (Buffer, process)
@@ -19,8 +19,26 @@ export default defineConfig(({ mode }) => {
   // The project's shared ../.env names the network (CARDANO_NETWORK); this
   // app's own VITE_CARDANO_NETWORK, when set, wins.
   const shared = loadEnv(mode, "..", "CARDANO_");
-  const own = loadEnv(mode, ".", "VITE_");
+  const own = loadEnv(mode, ".", "");
   const network = own.VITE_CARDANO_NETWORK || shared.CARDANO_NETWORK || "preprod";
+
+  // Koios answers browsers without CORS headers, so a page cannot call it
+  // directly. The dev and preview servers pass ./koios/ on to it instead: the
+  // app talks to its own origin, with no key. KOIOS_API_KEY, when set, is
+  // added here, on the server side, and never reaches the bundle.
+  const koios: ProxyOptions = {
+    target: `https://${network === "mainnet" ? "api" : network}.koios.rest`,
+    changeOrigin: true,
+    rewrite: (path) => path.replace(/^\/koios/, ""),
+    configure: (proxy) => {
+      proxy.on("proxyReq", (request) => {
+        // Mesh sends a placeholder bearer when it is given a URL; Koios's
+        // public tier refuses it.
+        if (own.KOIOS_API_KEY) request.setHeader("Authorization", `Bearer ${own.KOIOS_API_KEY}`);
+        else request.removeHeader("Authorization");
+      });
+    },
+  };
 
   return {
     base: "./",
@@ -30,6 +48,8 @@ export default defineConfig(({ mode }) => {
       preserveSymlinks: true,
       dedupe: ["@meshsdk/core", "@contracts-library/meshjs", "react", "react-dom"],
     },
+    server: { proxy: { "/koios": koios } },
+    preview: { proxy: { "/koios": koios } },
     build: { target: "es2022", chunkSizeWarningLimit: 8000 },
     optimizeDeps: {
       exclude: ["moonrocks-off-chain"],
