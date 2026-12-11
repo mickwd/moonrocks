@@ -26,18 +26,23 @@ fn buy(tx: Transaction) -> Bool {
   validate_buy(order_datum(), order_ref, order(), params(False), tx)
 }
 
+/// Ada locked with the order under test (see `order_output`).
+const deposit = 2_000_000
+
 /// Outputs of a fill of `bought` options: what is left of the order, the
-/// seller's payment and the 1% fee.
+/// seller's payment and the 1% fee. A fill that closes the order hands its
+/// ada back to the seller.
 fn fill(bought: Int) -> List<Output> {
   let cost = bought * unit_price
-  let payments = [
-    payment(writer_key, cost, order_ref),
-    payment(treasury_key, cost / 100, order_ref),
-  ]
+  let fee = payment(treasury_key, cost / 100, order_ref)
   if bought == listed {
-    payments
+    [payment(writer_key, cost + deposit, order_ref), fee]
   } else {
-    [order_output(order_datum(), listed - bought), ..payments]
+    [
+      order_output(order_datum(), listed - bought),
+      payment(writer_key, cost, order_ref),
+      fee,
+    ]
   }
 }
 
@@ -53,6 +58,16 @@ test buy_part() {
 
 test buy_any_amount(bought via fuzz.int_between(1, listed)) {
   buy(buy_tx([order_input(order_ref, listed)], fill(bought)))
+}
+
+test buy_everything_fails_keeping_the_deposit() fail {
+  // Paid in full, but the ada the seller locked with the order is not handed
+  // back.
+  let outputs = [
+    payment(writer_key, listed * unit_price, order_ref),
+    payment(treasury_key, listed * unit_price / 100, order_ref),
+  ]
+  buy(buy_tx([order_input(order_ref, listed)], outputs))
 }
 
 test buy_never_underpays(bought via fuzz.int_between(1, listed)) fail {
@@ -103,6 +118,40 @@ test buy_priced_in_a_token() {
     params(False),
     buy_tx([helpers.input(order_ref, own)], outputs),
   )
+}
+
+/// A fill of the whole order priced in tUSD, the seller's payment holding
+/// `lovelace`.
+fn buy_everything_in_a_token(lovelace: Int) -> Bool {
+  let datum = OrderDatum { ..order_datum(), ask: usd, unit_price: 20_000 }
+  let own = order_output(datum, listed)
+  let tag: Data = order_ref
+  let pay = fn(to: ByteArray, held: Int, amount: Int) {
+    output(
+      key_address(to),
+      from_lovelace(held) |> add(usd_policy, usd.name, amount),
+      InlineDatum(tag),
+    )
+  }
+  let outputs = [
+    pay(writer_key, lovelace, 2_000_000),
+    pay(treasury_key, 1_200_000, 20_000),
+  ]
+  validate_buy(
+    datum,
+    order_ref,
+    own,
+    params(False),
+    buy_tx([helpers.input(order_ref, own)], outputs),
+  )
+}
+
+test buy_everything_priced_in_a_token() {
+  buy_everything_in_a_token(deposit)
+}
+
+test buy_everything_priced_in_a_token_fails_keeping_the_deposit() fail {
+  buy_everything_in_a_token(deposit - 1)
 }
 
 test buy_fails_when_paused() fail {
@@ -239,6 +288,23 @@ test buy_from_the_treasury_needs_one_output_for_both() fail {
     own,
     params(False),
     buy_tx([helpers.input(order_ref, own)], outputs),
+  )
+}
+
+test buy_everything_from_the_treasury() {
+  // One output: the cost, the fee and the order's ada.
+  let datum = OrderDatum { ..order_datum(), seller: helpers.treasury }
+  let own = order_output(datum, listed)
+  let cost = listed * unit_price
+  validate_buy(
+    datum,
+    order_ref,
+    own,
+    params(False),
+    buy_tx(
+      [helpers.input(order_ref, own)],
+      [payment(treasury_key, cost + cost / 100 + deposit, order_ref)],
+    ),
   )
 }
 

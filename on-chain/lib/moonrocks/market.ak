@@ -11,7 +11,7 @@ use cardano/assets
 use cardano/transaction.{Output, OutputReference, Transaction}
 use contracts_library/authorization
 use moonrocks/types.{OrderDatum}
-use moonrocks/utils.{paid, quantity}
+use moonrocks/utils.{paid, paid_with, quantity}
 use protocol_settings.{ProtocolParams}
 
 /// What is left of an order holds only ada and the offered asset, and no
@@ -33,6 +33,10 @@ pub fn is_clean(output: Output, datum: OrderDatum) -> Bool {
 /// continues the order, else the difference with the one that does. The seller
 /// is paid `bought * unit_price` and the treasury its fee on top, both in
 /// outputs tagged with `own_ref`.
+///
+/// The ada the seller locked with the order is the seller's: a fill that
+/// closes the order hands it back in the payment, and one that leaves a rest
+/// keeps it there.
 ///
 /// > [!WARNING]
 /// > Fails the transaction when another input shares this order's address and
@@ -57,13 +61,14 @@ pub fn validate_buy(
   expect list.count(inputs, fn(input) { same_order(input.output) }) == 1
 
   let available = quantity(own_input.value, datum.offered)
-  let remaining = when list.filter(outputs, same_order) is {
-    [] -> 0
+  let deposit = assets.lovelace_of(own_input.value)
+  // What is left of the order, and the ada released by closing it.
+  let (remaining, released) = when list.filter(outputs, same_order) is {
+    [] -> (0, deposit)
     [rest] -> {
       expect is_clean(rest, datum)
-      expect
-        assets.lovelace_of(rest.value) >= assets.lovelace_of(own_input.value)
-      quantity(rest.value, datum.offered)
+      expect assets.lovelace_of(rest.value) >= deposit
+      (quantity(rest.value, datum.offered), 0)
     }
     _ -> fail @"more than one continuation"
   }
@@ -75,10 +80,10 @@ pub fn validate_buy(
   let tag: Data = own_ref
   if datum.seller == params.treasury {
     // One address plays both roles: a single output must hold both amounts.
-    paid(outputs, datum.seller, datum.ask, cost + fee, tag)
+    paid_with(outputs, datum.seller, datum.ask, cost + fee, released, tag)
   } else {
     and {
-      paid(outputs, datum.seller, datum.ask, cost, tag),
+      paid_with(outputs, datum.seller, datum.ask, cost, released, tag),
       fee == 0 || paid(outputs, params.treasury, datum.ask, fee, tag),
     }
   }

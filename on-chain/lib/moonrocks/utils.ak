@@ -27,13 +27,34 @@ pub fn paid(
   amount: Int,
   tag: Data,
 ) -> Bool {
+  paid_with(outputs, to, asset, amount, 0, tag)
+}
+
+/// Like `paid`, for a payment that also hands back `lovelace`: the one output
+/// holds `amount` of `asset` and `lovelace` on top of it. When the asset is
+/// ada the two add up.
+pub fn paid_with(
+  outputs: List<Output>,
+  to: Address,
+  asset: Asset,
+  amount: Int,
+  lovelace: Int,
+  tag: Data,
+) -> Bool {
+  let required_lovelace = if is_ada(asset) {
+    amount + lovelace
+  } else {
+    lovelace
+  }
   list.any(
     outputs,
     fn(output) {
-      output.address == to && output.datum == InlineDatum(tag) && quantity(
-        output.value,
-        asset,
-      ) >= amount
+      and {
+        output.address == to,
+        output.datum == InlineDatum(tag),
+        quantity(output.value, asset) >= amount,
+        assets.lovelace_of(output.value) >= required_lovelace,
+      }
     },
   )
 }
