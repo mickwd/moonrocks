@@ -1,0 +1,42 @@
+# Frontend component (React + Vite): the Moonrocks web app
+# Part of moonrocks
+#
+# The app builds every transaction with the off-chain library, which it takes
+# as an npm package (`moonrocks-off-chain`, a `file:` dependency on
+# ../off-chain). It imports the package's build (dist/), never its source, so
+# the library is built first. With no blueprint (the on-chain component was
+# never built) the app still builds and says so instead of crashing.
+#
+# Two chains to run against, picked in the app's header:
+#   - preprod (or CARDANO_NETWORK), through Koios with no key, or through
+#     Blockfrost with yours; see .env.example;
+#   - a sandbox: a chain in memory in the browser tab, running the same
+#     validators. No wallet, no funds.
+
+# Build the off-chain library the app imports.
+_lib:
+    @just -f ../off-chain/Justfile build
+
+# Install dependencies only when needed: node_modules is missing, or
+# package.json changed since the last install.
+_install: _lib
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# Typecheck and build the static site into dist/. It works from any folder of
+# any static host.
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+# Start the app on http://localhost:5173 (long-running; Ctrl-C to stop).
+dev: _install
+    npm run dev
+
+# Serve the production build locally.
+preview: build
+    npm run preview
+
+clean:
+    @rm -rf node_modules dist
