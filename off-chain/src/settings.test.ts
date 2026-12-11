@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   decodeSettings,
+  feeOn,
+  MAX_FEE_BPS,
+  type ProtocolParams,
   protocolSettingsData,
   type SettingsDeployment,
   settingsRefFor,
@@ -17,6 +20,18 @@ const DEPLOYMENT: SettingsDeployment = {
   },
   authKeyHash: "00000000000000000000000000000000000000000000000000000000",
   applyDelay: 0,
+};
+
+// An enterprise address and a base address on a test network.
+const TREASURY = "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t";
+const OTHER =
+  "addr_test1qz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3jcu5d8ps7zex2k2xt3uqxgjqnnj83ws8lhrn648jjxtwq2ytjqp";
+
+const PARAMS: ProtocolParams = {
+  paused: false,
+  writeFeeBps: 30,
+  tradeFeeBps: 100,
+  treasury: TREASURY,
 };
 
 describe("ProtocolSettings off-chain", () => {
@@ -34,31 +49,37 @@ describe("ProtocolSettings off-chain", () => {
     );
   });
 
-  it.each([true, false])("round-trips pause_protocol = %s through the datum", (paused) => {
+  it("round-trips the parameters and a pending proposal through the datum", () => {
+    const next: ProtocolParams = {
+      paused: true,
+      writeFeeBps: 0,
+      tradeFeeBps: 250,
+      treasury: OTHER,
+    };
     const cbor = serializeData(
       settingsDatumToData({
-        current: protocolSettingsData(paused),
-        next: protocolSettingsData(!paused),
+        current: protocolSettingsData(PARAMS),
+        next: protocolSettingsData(next),
         nextApply: 1_700_000_000_000,
       }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({
-      paused,
-      pending: { paused: !paused, applyAfter: 1_700_000_000_000 },
+    expect(decodeSettings(cbor, 0).state).toEqual({
+      params: PARAMS,
+      pending: { params: next, applyAfter: 1_700_000_000_000 },
     });
   });
 
   it("decodes a datum with no pending proposal", () => {
     const cbor = serializeData(
       settingsDatumToData({
-        current: protocolSettingsData(false),
+        current: protocolSettingsData(PARAMS),
         next: null,
         nextApply: null,
       }),
       "Mesh",
     );
-    expect(decodeSettings(cbor).state).toEqual({ paused: false, pending: null });
+    expect(decodeSettings(cbor, 0).state).toEqual({ params: PARAMS, pending: null });
   });
 
   it("rejects a value that is not a ProtocolSettings record", () => {
@@ -66,6 +87,19 @@ describe("ProtocolSettings off-chain", () => {
       settingsDatumToData({ current: mConStr0([5]), next: null, nextApply: null }),
       "Mesh",
     );
-    expect(() => decodeSettings(cbor)).toThrow(/not a ProtocolSettings record/);
+    expect(() => decodeSettings(cbor, 0)).toThrow(/not a ProtocolSettings record/);
+  });
+});
+
+describe("feeOn", () => {
+  it("rounds down, as the validators do", () => {
+    expect(feeOn(1_000_000n, 30)).toBe(3_000n);
+    expect(feeOn(999n, 30)).toBe(2n);
+    expect(feeOn(100n, 30)).toBe(0n);
+  });
+
+  it("clamps the rate to the on-chain cap", () => {
+    expect(feeOn(1_000_000n, 10_000)).toBe(feeOn(1_000_000n, MAX_FEE_BPS));
+    expect(feeOn(1_000_000n, -50)).toBe(0n);
   });
 });
