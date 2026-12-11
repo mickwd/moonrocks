@@ -1,20 +1,26 @@
-# Off-chain component (MeshJS + contracts-library, beta) — GiftCard gated by
-# the Settings protocol's pause flag
+# Off-chain component (MeshJS + contracts-library, beta): the Moonrocks option
+# vaults and premium market, governed by a Settings instance
 # Part of moonrocks
 #
 # @meshsdk/core is pinned exactly in package.json, within the Mesh 2 peer
 # range of @contracts-library/meshjs, whose Settings parts src/settings.ts
 # builds with a Mesh TxBuilder. Since 1.9.2, MeshWallet caches the wallet's
 # UTxOs for 10 s; a submit clears that cache as long as the wallet and the
-# contracts share one provider object (see src/node.ts). Otherwise a
+# protocol share one provider object (see src/node.ts). Otherwise a
 # transaction built right after another one spends UTxOs that one already
 # spent ("Unknown transaction input"). Re-run the devnet integration test
 # before bumping either package.
+#
+# Quantities are in base units (ada and tUSD have 6 decimals: 1 ADA is
+# 1000000). An asset is `ada`, `tusd` (the demo token) or a unit in hex.
+# Transactions go to the local devnet if one is running (INDEXER_URL in
+# ../.env), else to CARDANO_NETWORK through Blockfrost, Demeter or Koios; see
+# .env.example.
 
-# Install dependencies only when needed — node_modules is missing, or
+# Install dependencies only when needed: node_modules is missing, or
 # package.json changed since the last install. Keeps repeat runs fast and quiet
 # (no npm output at all when deps are already up to date).
-#`--no-fund --no-audit --loglevel=error` trims npm's noise when it does run.
+# `--no-fund --no-audit --loglevel=error` trims npm's noise when it does run.
 # Delete node_modules (or `just clean`) to force a fresh install.
 _install:
     @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
@@ -26,35 +32,75 @@ build: _install
 test: _install
     @npm run --silent test
 
-# Status: the loaded blueprint, env readiness and the current Settings value.
+# Status: the loaded blueprint, the wallet, the Settings and every address.
 dev: _install
     npm run start
 
-# Launch the Settings instance (pause_protocol = false), owned by your wallet's
-# key, and save it to settings.json. Gift cards are bound to it. <delay> is the
+# Create a throwaway wallet in .env.local if there is none, and show its
+# address and balance.
+wallet: _install
+    npx tsx src/cli.ts wallet
+
+# Launch your own Settings instance, owned by your wallet's key, and save it to
+# settings.json. The option and market scripts are bound to it. <delay> is the
 # minimum ms between proposing a change and applying it.
 settings-init delay="0": _install
     npx tsx src/cli.ts settings-init {{delay}}
 
-# Pause the protocol: propose pause_protocol = true, then apply it.
+# Propose and apply new parameters, e.g. `just settings-set tradeFeeBps=50`.
+# Keys: paused, writeFeeBps, tradeFeeBps, treasury.
+settings-set +changes: _install
+    npx tsx src/cli.ts settings-set {{changes}}
+
+# Pause the protocol: no new vaults, no fills. Exercising, retiring,
+# reclaiming and cancelling keep working.
 pause: _install
     npx tsx src/cli.ts pause
 
-# Unpause the protocol: propose pause_protocol = false, then apply it.
 unpause: _install
     npx tsx src/cli.ts unpause
 
-# Create a gift card: mint a token and lock <lovelace> at the script address.
-# Submits to the local devnet if one is running (INDEXER_URL in ../.env), else
-# to Demeter (needs DEMETER_API_KEY). Needs MNEMONIC either way — see
-# .env.example.
-create token lovelace: _install
-    npx tsx src/cli.ts create {{token}} {{lovelace}}
+# Mint demo tokens to your wallet (test networks only).
+faucet amount ticker="tUSD": _install
+    npx tsx src/cli.ts faucet {{amount}} {{ticker}}
 
-# Redeem the gift card produced by the create transaction <txhash>. Fails while
-# the protocol is paused.
-redeem txhash: _install
-    npx tsx src/cli.ts redeem {{txhash}}
+# Open a vault: lock the collateral of <amount> options and mint them.
+# <expiry> is +30m, +2h, +7d or a date.
+write underlying strike underlying_per_option strike_per_option expiry amount: _install
+    npx tsx src/cli.ts write {{underlying}} {{strike}} {{underlying_per_option}} {{strike_per_option}} {{expiry}} {{amount}}
+
+# List the open vaults.
+vaults: _install
+    npx tsx src/cli.ts vaults
+
+# Burn <amount> options, pay their strike and take their underlying.
+exercise series amount: _install
+    npx tsx src/cli.ts exercise {{series}} {{amount}}
+
+# The writer burns <amount> unsold options and takes their collateral back.
+retire series amount *flags: _install
+    npx tsx src/cli.ts retire {{series}} {{amount}} {{flags}}
+
+# The writer closes an expired vault and takes everything it holds.
+reclaim series: _install
+    npx tsx src/cli.ts reclaim {{series}}
+
+# Put <amount> options of <series> (or any token) up for sale at <unit_price>
+# units of <ask> each.
+sell series amount ask unit_price: _install
+    npx tsx src/cli.ts sell {{series}} {{amount}} {{ask}} {{unit_price}}
+
+# List the open orders, optionally only those selling <series>.
+orders series="": _install
+    npx tsx src/cli.ts orders {{series}}
+
+# Fill an order (<txHash>#<index>), in part or in full.
+buy order amount: _install
+    npx tsx src/cli.ts buy {{order}} {{amount}}
+
+# The seller withdraws an order.
+cancel order: _install
+    npx tsx src/cli.ts cancel {{order}}
 
 clean:
     @rm -rf node_modules dist
