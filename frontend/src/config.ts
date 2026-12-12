@@ -2,7 +2,7 @@ import { DEPLOYMENTS, type Network, type SettingsDeployment } from "moonrocks-of
 
 // Build-time configuration, read from .env files (see ../.env.example). Every
 // value is optional: with none set the app talks to preprod through Koios's
-// public tier, which needs no key, by way of its own origin (./koios/).
+// public tier, which needs no key, by way of its own origin (./chain/).
 
 const env = import.meta.env;
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -13,18 +13,24 @@ const NETWORKS: readonly Network[] = ["preprod", "preview", "mainnet"];
 export const NETWORK: Network =
   NETWORKS.find((network) => network === text(env.VITE_CARDANO_NETWORK)) ?? "preprod";
 
-/** Blockfrost project id for `NETWORK`. Used when set. */
+/**
+ * Blockfrost project id for `NETWORK` that the browser calls Blockfrost with
+ * directly. Meant for static hosting: it is compiled into the site.
+ */
 export const BLOCKFROST_PROJECT_ID = text(env.VITE_BLOCKFROST_PROJECT_ID);
 
 /**
- * Base URL of the Koios API the app calls when no Blockfrost project id is
- * set. Koios sends browsers no CORS headers, so by default this is the page's
- * own origin: ./koios/api/v1, which the dev and preview servers (or a reverse
- * proxy on a static host) forward to Koios.
+ * Where the app reads the chain otherwise, and which API is spoken there. By
+ * default the page's own origin, ./chain/, which the dev and preview servers
+ * (or a reverse proxy on a static host) forward to a provider, adding the key
+ * they were given: no key in the bundle, and no CORS to negotiate.
  */
-export function koiosUrl(): string {
-  const override = text(env.VITE_KOIOS_URL);
-  return override !== "" ? override : new URL("koios/api/v1", document.baseURI).href;
+export function chainApi(): { url: string; dialect: "blockfrost" | "koios" } {
+  const override = text(env.VITE_CHAIN_URL);
+  return {
+    url: override !== "" ? override : new URL("chain", document.baseURI).href,
+    dialect: text(env.VITE_CHAIN_DIALECT) === "blockfrost" ? "blockfrost" : "koios",
+  };
 }
 
 /**

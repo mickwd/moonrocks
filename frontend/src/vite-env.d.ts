@@ -14,7 +14,8 @@ declare global {
   interface ImportMetaEnv {
     readonly VITE_CARDANO_NETWORK?: string;
     readonly VITE_BLOCKFROST_PROJECT_ID?: string;
-    readonly VITE_KOIOS_URL?: string;
+    readonly VITE_CHAIN_URL?: string;
+    readonly VITE_CHAIN_DIALECT?: string;
     readonly VITE_SETTINGS_DEPLOYMENT?: string;
   }
 

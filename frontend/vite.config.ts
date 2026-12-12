@@ -22,34 +22,66 @@ export default defineConfig(({ mode }) => {
   const own = loadEnv(mode, ".", "");
   const network = own.VITE_CARDANO_NETWORK || shared.CARDANO_NETWORK || "preprod";
 
-  // Koios answers browsers without CORS headers, so a page cannot call it
-  // directly. The dev and preview servers pass ./koios/ on to it instead: the
-  // app talks to its own origin, with no key. KOIOS_API_KEY, when set, is
-  // added here, on the server side, and never reaches the bundle.
-  const koios: ProxyOptions = {
-    target: `https://${network === "mainnet" ? "api" : network}.koios.rest`,
+  // The app reads the chain through its own origin: the dev and preview
+  // servers pass ./chain/ on to a provider, and add the key you supply here,
+  // on the server side, so it never reaches the bundle. Which provider:
+  //
+  //   BLOCKFROST_PROJECT_ID   Blockfrost
+  //   DEMETER_API_KEY         Demeter's Blockfrost-compatible API
+  //   (neither)               Koios's public tier, which needs no key and
+  //                           sends browsers no CORS headers, hence the detour
+  const blockfrost = (own.BLOCKFROST_PROJECT_ID ?? "").trim();
+  const demeter = (own.DEMETER_API_KEY ?? "").trim();
+  const koios = (own.KOIOS_API_KEY ?? "").trim();
+
+  const forward = (target: string, base: string, headers: Record<string, string>): ProxyOptions => ({
+    target,
     changeOrigin: true,
-    rewrite: (path) => path.replace(/^\/koios/, ""),
+    rewrite: (path) => path.replace(/^\/chain/, base),
     configure: (proxy) => {
       proxy.on("proxyReq", (request) => {
         // Mesh sends a placeholder bearer when it is given a URL; Koios's
         // public tier refuses it.
-        if (own.KOIOS_API_KEY) request.setHeader("Authorization", `Bearer ${own.KOIOS_API_KEY}`);
-        else request.removeHeader("Authorization");
+        request.removeHeader("Authorization");
+        for (const [name, value] of Object.entries(headers)) request.setHeader(name, value);
       });
     },
-  };
+  });
+
+  let dialect: "blockfrost" | "koios";
+  let chain: ProxyOptions;
+  if (blockfrost !== "") {
+    dialect = "blockfrost";
+    chain = forward(`https://cardano-${network}.blockfrost.io`, "/api/v0", { project_id: blockfrost });
+  } else if (demeter !== "") {
+    dialect = "blockfrost";
+    chain = forward(`https://cardano-${network}.blockfrost-m1.demeter.run`, "/api/v0", {
+      "dmtr-api-key": demeter,
+    });
+  } else {
+    dialect = "koios";
+    chain = forward(
+      `https://${network === "mainnet" ? "api" : network}.koios.rest`,
+      "/api/v1",
+      koios !== "" ? { Authorization: `Bearer ${koios}` } : {},
+    );
+  }
 
   return {
     base: "./",
     plugins: [react(), nodePolyfills({ globals: { Buffer: true, global: true, process: true } })],
-    define: { "import.meta.env.VITE_CARDANO_NETWORK": JSON.stringify(network) },
+    define: {
+      "import.meta.env.VITE_CARDANO_NETWORK": JSON.stringify(network),
+      // Which API ./chain/ speaks. A VITE_CHAIN_DIALECT of your own wins, for a
+      // static host whose reverse proxy differs from this server's.
+      "import.meta.env.VITE_CHAIN_DIALECT": JSON.stringify(own.VITE_CHAIN_DIALECT || dialect),
+    },
     resolve: {
       preserveSymlinks: true,
       dedupe: ["@meshsdk/core", "@contracts-library/meshjs", "react", "react-dom"],
     },
-    server: { proxy: { "/koios": koios } },
-    preview: { proxy: { "/koios": koios } },
+    server: { proxy: { "/chain": chain } },
+    preview: { proxy: { "/chain": chain } },
     build: { target: "es2022", chunkSizeWarningLimit: 8000 },
     optimizeDeps: {
       exclude: ["moonrocks-off-chain"],
