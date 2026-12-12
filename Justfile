@@ -6,6 +6,9 @@
 # are per-component and optional — a component exposes `dev` only when it has
 # such a mode. Run one directly, e.g. `just -f <dir>/Justfile dev`; list a
 # component's targets with `just -f <dir>/Justfile --list`. See README.md.
+#
+# `just frontend` is the one shortcut kept here: it builds the validators and
+# starts the web app, so the project can be tried with a single command.
 
 default:
     @just --list
@@ -36,6 +39,12 @@ build-frontend:
 test-frontend:
     @echo '{{BOLD + CYAN}}▶ frontend · testing · React + Vite{{NORMAL}}'
     @just -f frontend/Justfile test
+
+# Start the web app against preprod on http://localhost:5173 (long-running;
+# Ctrl-C to stop). No key needed; to use yours see frontend/.env.example.
+frontend: build-on-chain
+    @echo '{{BOLD + CYAN}}▶ frontend · serving · React + Vite{{NORMAL}}'
+    @just -f frontend/Justfile dev
 
 # --- Devnet (Yaci DevKit) ---
 test-integration:
