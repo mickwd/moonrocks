@@ -85,14 +85,13 @@ v1.1.24 and Node.js 22 or newer.
 
 ```bash
 git clone https://github.com/mickwd/moonrocks && cd moonrocks
-just build                        # validators, library, web app
-just -f frontend/Justfile dev     # http://localhost:5173
+just frontend                     # http://localhost:5173
 ```
 
-That one command starts the web app **against preprod**. It needs no API key
-(it reads the chain through Koios's public tier, which the dev server forwards
-to) and no wallet extension (it can create a throwaway test wallet in the
-browser, or connect any CIP-30 wallet).
+That one command builds the validators and starts the web app **against
+preprod**. It needs no API key (it reads the chain through Koios's public tier,
+which the dev server forwards to) and no wallet extension (it can create a
+throwaway test wallet in the browser, or connect any CIP-30 wallet).
 
 No test ada at hand? Switch to **sandbox** in the header: the app boots a chain
 *in the browser tab*, launches the protocol on it and runs the very same
@@ -103,20 +102,25 @@ To use your own provider key, copy
 [`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local`:
 
 ```bash
-VITE_BLOCKFROST_PROJECT_ID=preprod...   # Blockfrost, called from the browser, or
+BLOCKFROST_PROJECT_ID=preprod...        # Blockfrost, or
+DEMETER_API_KEY=dmtr_blockfrost...      # a Demeter Blockfrost port, or
 KOIOS_API_KEY=...                       # a Koios token for higher rate limits
 ```
 
+The app reads the chain through its own origin (`./chain/`); the dev server
+forwards those requests to the provider and adds the key on the way, so the
+key never reaches the browser bundle.
+
 `just -f frontend/Justfile build` writes a static site to `frontend/dist/`
-that runs from any folder of any web server. Koios does not answer browsers
-with CORS headers, so a static host needs one of: a Blockfrost project id in
-the build, or a reverse proxy from `./koios/` (next to the page) to
-`https://preprod.koios.rest/`, which is what the dev and preview servers do.
-With nginx:
+that runs from any folder of any web server. With no server of its own, a
+static host needs one of: a reverse proxy from `./chain/` (next to the page)
+to the provider, which is what the dev and preview servers do, or a
+`VITE_BLOCKFROST_PROJECT_ID` compiled into the build (public, by nature).
+With nginx and Koios:
 
 ```nginx
-location /moonrocks/koios/ {
-    proxy_pass https://preprod.koios.rest/;
+location /moonrocks/chain/ {
+    proxy_pass https://preprod.koios.rest/api/v1/;
     proxy_set_header Host preprod.koios.rest;
     proxy_set_header Authorization "";
     proxy_ssl_server_name on;

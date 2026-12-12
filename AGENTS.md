@@ -46,7 +46,7 @@ just build    # Build all components (on-chain / protocol first, so the blueprin
 just test     # Build the blueprint, then run each component's tests in role order
 just clean    # Remove build artifacts (and blueprint/plutus.json)
 ```
-`build`, `test`, and `clean` are the only **aggregated** targets — they terminate and compose. Long-running or interactive modes live per component and are **not** aggregated. Discover and run them directly:
+`build`, `test`, and `clean` are the only **aggregated** targets — they terminate and compose. Long-running or interactive modes live per component and are **not** aggregated, with one shortcut: `just frontend` builds the validators and runs the frontend's `dev`, so the web app starts with a single command. Discover and run the rest directly:
 
 ```bash
 just -f <dir>/Justfile --list     # see a component's targets
@@ -67,7 +67,7 @@ Transaction building & submission. It **consumes** `blueprint/plutus.json` and r
 
 ### Frontend — React + Vite (`frontend/`, TypeScript)
 
-The web app: market, write, portfolio and protocol views. It builds every transaction with the off-chain library (`moonrocks-off-chain`, a `file:` dependency whose `build` it runs first) and never talks to the validators any other way. It runs against a public network (preprod by default; Koios with no key, or Blockfrost with the key in `frontend/.env.local`) or against a sandbox: the off-chain emulator, in the browser tab. Its `dev` starts the Vite dev server. It must keep building when the blueprint is missing (the app then says so).
+The web app: market, write, portfolio and protocol views. It builds every transaction with the off-chain library (`moonrocks-off-chain`, a `file:` dependency whose `build` it runs first) and never talks to the validators any other way. It runs against a public network (preprod by default; Koios with no key, or Blockfrost or Demeter with the key in `frontend/.env.local`) or against a sandbox: the off-chain emulator, in the browser tab. Its `dev` starts the Vite dev server, which also forwards the app's `./chain/` requests to the provider so that the key stays out of the bundle. It must keep building when the blueprint is missing (the app then says so).
 
 ### Devnet — Yaci DevKit (`devnet/`, TypeScript)
 
@@ -107,4 +107,4 @@ For Cardano-specific work (writing validators, building transactions, debugging 
 - **Don't hand-edit connection URLs in `.env`.** They're populated at runtime by whichever component provides a local endpoint (see Golden rule 3). Blank is a valid state — it means "use the public fallback."
 - **`blueprint/plutus.json` is a build artifact**, not source. It won't exist until an on-chain build has run; regenerate it with `just build` rather than editing it by hand.
 - **Keep the interface contract intact.** If you add or swap a component, make it read/write the same `blueprint/` and `.env` keys — that's what keeps the stack composable without per-pair glue.
-- **Don't add a top-level `dev` target** or make one component import another's source. Cross-component coupling belongs in the contract, not the code.
+- **Don't add a top-level `dev` target** (`just frontend` is the only long-running shortcut there, and it only delegates) or make one component import another's source. Cross-component coupling belongs in the contract, not the code.

@@ -71,7 +71,7 @@ instance. See `docs/pitch.pdf`.
 ```bash
 just build
 just test
-just -f frontend/Justfile dev    # the web app, against preprod
+just frontend                    # the web app, against preprod
 ```
 
 ## Links

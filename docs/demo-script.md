@@ -1,7 +1,7 @@
 # Demo script
 
 A walkthrough for a live demo or a recorded video, about three and a half
-minutes. Everything on screen is the web app (`just -f frontend/Justfile dev`).
+minutes. Everything on screen is the web app (`just frontend`).
 The sandbox makes it repeatable: it needs no wallet and no funds, and time can
 be moved forward. Each step below also works on preprod with two funded
 wallets, if you prefer to show explorer links.
